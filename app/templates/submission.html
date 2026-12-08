@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_answers.html" import render_answers, signers_table, journal_list, integrity_box %}
+{% block title %}Dossier · {{ sub.title }}{% endblock %}
+{% block content %}
+{% set steps = signatures|selectattr("kind", "equalto", "signature")|list %}
+{% set done = steps|selectattr("signed_at")|list|length %}
+{% set refused = signatures|selectattr("refused_at")|first %}
+{% set current = signatures|rejectattr("signed_at")|first %}
+{% set cancel = events|selectattr("event", "equalto", "cancelled")|first %}
+{% set pending = sub.status in ("pending_validation", "pending_signature") %}
+<p class="crumbs">{% if rh_view %}<a href="/rh/dossiers">Dossiers</a>{% else %}<a href="/forms">Espace salarié</a>{% endif %}</p>
+<div class="title-row">
+  <h1>{{ sub.title }}</h1>
+  <span class="badge {{ sub.status }}">{{ "Validé" if sub.status == "signed" and not steps else STATUS_LABELS[sub.status] }}</span>
+</div>
+<p class="muted">Demandé par {{ sub.requester_name }}{% if rh_view and sub.requester_email %} ({{ sub.requester_email }}){% endif %} · soumis le {{ sub.submitted_at|fr_datetime }} · version {{ sub.version }} du formulaire</p>
+
+{% if errors %}
+<div class="alert error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+{% if sub.status == "signed" %}
+<div class="alert success status-box">
+  <p>{% if steps %}<strong>Dossier signé.</strong> Toutes les signatures sont posées, le PDF est prêt.{% else %}<strong>Dossier validé.</strong> Aucune signature n'était requise, le PDF est prêt.{% endif %}</p>
+  <a class="button" href="/submissions/{{ sub.id }}/pdf">Télécharger le PDF</a>
+</div>
+{% elif sub.status == "cancelled" %}
+<div class="alert error status-box">
+  <p><strong>Dossier annulé par les RH</strong>{% if cancel %} le {{ cancel.at|fr_datetime }}{% endif %}.{% if cancel and cancel.detail.reason %} Motif : {{ cancel.detail.reason }}{% endif %}
+  Plus aucune validation ni signature n'est demandée.</p>
+</div>
+{% elif refused %}
+<div class="alert error status-box">
+  <p><strong>{{ "Formulaire refusé" if refused.kind == "validation" else "Signature refusée" }} par {{ refused.role }}</strong>
+  le {{ refused.refused_at|fr_datetime }}.{% if refused.refusal_reason %} Motif : {{ refused.refusal_reason }}{% endif %}
+  {% if refused.kind == "validation" %}Aucune signature n'a été demandée.{% elif refused is not sameas signatures[-1] %}Les étapes suivantes ne seront pas sollicitées.{% endif %}</p>
+</div>
+{% elif sub.status == "pending_validation" %}
+<div class="alert info status-box">
+  <p><strong>En attente de validation par {{ current.role }}.</strong> Les signataires ne seront invités qu'après son accord. Gardez cette page pour suivre l'avancement.</p>
+</div>
+{% else %}
+<div class="alert info status-box">
+  <p><strong>{{ done }} signature{{ "s" if done > 1 }} sur {{ steps|length }}.</strong>{% if current %} Étape en cours : {{ current.role }}.{% endif %} Chaque signataire est invité à son tour par un lien personnel. Gardez cette page pour suivre l'avancement.</p>
+</div>
+{% endif %}
+
+{% if rh_view and pending and current %}
+<section class="card rh-actions">
+  <h2>Actions RH</h2>
+  <p>Étape en cours : <strong>{{ current.role }}</strong> <span class="muted">({{ current.signer_name }}, {{ current.signer_email }})</span>
+  {% if current.expired %}<span class="badge warn">Lien expiré</span>{% elif not current.sent_at %}<span class="badge warn">E-mail non envoyé</span>{% endif %}</p>
+  <form method="post" action="/rh/dossiers/{{ sub.id }}/resend" class="inline">
+    <button type="submit" class="secondary">Renvoyer un nouveau lien</button>
+    <span class="muted">L'ancien lien ne marchera plus ; le circuit n'avance pas.</span>
+  </form>
+  <details class="cancel">
+    <summary>Annuler le dossier</summary>
+    <form method="post" action="/rh/dossiers/{{ sub.id }}/cancel" class="stack" onsubmit="return confirm('Annuler ce dossier ? Plus aucune décision ne sera possible.')">
+      <textarea name="reason" maxlength="1000" placeholder="Motif (facultatif), transmis au demandeur" aria-label="Motif de l'annulation"></textarea>
+      <button type="submit" class="danger">Annuler le dossier</button>
+    </form>
+  </details>
+</section>
+{% endif %}
+
+<h2>Circuit</h2>
+{{ signers_table(signatures, sub.status, rh_view) }}
+
+<h2>Réponses</h2>
+{{ render_answers(sub.definition, sub.answers, "/submissions/" ~ sub.id ~ "/files/") }}
+
+<h2>Intégrité et historique</h2>
+{{ integrity_box(integrity) }}
+{% if events %}
+<details class="history"{% if rh_view %} open{% endif %}>
+  <summary>Historique ({{ events|length }} événements)</summary>
+  {{ journal_list(events, rh_view) }}
+</details>
+{% endif %}
+{% endblock %}

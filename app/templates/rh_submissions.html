@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Dossiers · Espace RH{% endblock %}
+{% block content %}
+<h1>Espace RH</h1>
+{% include "_rh_nav.html" %}
+<form method="get" action="/rh/dossiers" class="inline filter">
+  <label for="statut">État</label>
+  <select id="statut" name="statut" onchange="this.form.submit()">
+    <option value="">Tous les dossiers</option>
+    {% for s in statuses %}<option value="{{ s }}"{% if s == statut %} selected{% endif %}>{{ STATUS_LABELS[s] }}</option>{% endfor %}
+  </select>
+  <noscript><button type="submit" class="secondary small">Filtrer</button></noscript>
+</form>
+<h2>Dossiers <span class="count">{{ rows|length }}</span></h2>
+{% if rows %}
+<table class="list dossiers">
+  <thead><tr><th>Formulaire</th><th>Demandeur</th><th>Soumis le</th><th>État</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="title"><a href="/rh/dossiers/{{ r.id }}">{{ r.title }}</a> <span class="muted">v{{ r.version }}</span></td>
+      <td>{{ r.requester_name }}</td>
+      <td class="muted date">{{ r.submitted_at|fr_datetime }}</td>
+      <td><span class="badge {{ r.status }}">{{ STATUS_LABELS[r.status] }}</span>{% if r.status in ("pending_validation", "pending_signature") and r.current_role %} <span class="muted">· {{ r.current_role }}</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state"><p><strong>Aucun dossier{% if statut %} dans cet état{% endif %}.</strong></p></div>
+{% endif %}
+{% endblock %}

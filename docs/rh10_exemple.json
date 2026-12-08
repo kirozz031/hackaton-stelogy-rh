@@ -1,0 +1,409 @@
+{
+  "source_filename": "Rh10-Demandedeformation.docx",
+  "forms": [
+    {
+      "title": "Rh9 – Demande de Formation",
+      "fields": [
+        {
+          "key": "nom_prenom",
+          "label": "NOM/Prénom",
+          "type": "short_text",
+          "required": true
+        },
+        {
+          "key": "service",
+          "label": "Service",
+          "type": "short_text",
+          "required": true
+        },
+        {
+          "key": "fonctions",
+          "label": "Fonctions",
+          "type": "short_text",
+          "required": true
+        },
+        {
+          "key": "dispositif",
+          "label": "Dispositif",
+          "type": "multiple_choice",
+          "required": false,
+          "options": {
+            "choices": [
+              {
+                "value": "cpf",
+                "label": "CPF"
+              },
+              {
+                "value": "pro_a",
+                "label": "Pro A"
+              },
+              {
+                "value": "autre",
+                "label": "Autre"
+              }
+            ]
+          }
+        },
+        {
+          "key": "intitule_formation",
+          "label": "Intitulé de la formation",
+          "type": "short_text",
+          "required": true
+        },
+        {
+          "key": "organisme_formation",
+          "label": "Organisme de formation",
+          "type": "short_text",
+          "required": true
+        },
+        {
+          "key": "adresse_organisme",
+          "label": "Adresse de l’organisme",
+          "type": "short_text",
+          "required": true
+        },
+        {
+          "key": "cout_formation",
+          "label": "Coût de la formation",
+          "type": "amount",
+          "required": true
+        },
+        {
+          "key": "nombre_heures",
+          "label": "Nombre d’heures de formation",
+          "type": "number",
+          "required": true
+        },
+        {
+          "key": "heures_travail",
+          "label": "Les heures de formation se dérouleront pendant le temps de travail",
+          "type": "yes_no",
+          "required": true
+        },
+        {
+          "key": "date_formation",
+          "label": "Date de la formation",
+          "type": "date",
+          "required": true
+        },
+        {
+          "key": "motivations",
+          "label": "Motivations concernant le choix de la formation",
+          "type": "long_text",
+          "required": true
+        }
+      ],
+      "signers": [
+        {
+          "role": "Responsable hiérarchique",
+          "check": "Rôle absent du référentiel : à ajouter ou à retirer."
+        },
+        {
+          "role": "Directeur",
+          "check": "Rôle absent du référentiel : à ajouter ou à retirer."
+        },
+        {
+          "role": "DRH"
+        },
+        {
+          "role": "DAF"
+        }
+      ],
+      "ignored": [
+        {
+          "text": "SIGNATURE DU SALARIE",
+          "reason": "Remplacée par la soumission du formulaire."
+        }
+      ]
+    },
+    {
+      "title": "Rh10 – Evaluation de la formation",
+      "fields": [
+        {
+          "key": "nom_salarie",
+          "label": "Nom du Salarié",
+          "type": "short_text",
+          "required": true
+        },
+        {
+          "key": "prenom_salarie",
+          "label": "Prénom du Salarié",
+          "type": "short_text",
+          "required": true
+        },
+        {
+          "key": "intitule_poste",
+          "label": "Intitulé de poste",
+          "type": "short_text",
+          "required": true
+        },
+        {
+          "key": "service",
+          "label": "Service",
+          "type": "short_text",
+          "required": true
+        },
+        {
+          "key": "intitule_formation",
+          "label": "Intitulé de la formation",
+          "type": "short_text",
+          "required": true
+        },
+        {
+          "key": "type_formation",
+          "label": "Type de formation",
+          "type": "multiple_choice",
+          "required": true,
+          "options": {
+            "choices": [
+              {
+                "value": "inter_entreprise",
+                "label": "Inter-Entreprise"
+              },
+              {
+                "value": "intra_entreprise",
+                "label": "Intra-Entreprise"
+              },
+              {
+                "value": "e_learning",
+                "label": "E-Learning"
+              },
+              {
+                "value": "formation_interne",
+                "label": "Formation Interne"
+              }
+            ]
+          },
+          "check": "Le Word ne dit pas si une seule case peut être cochée."
+        },
+        {
+          "key": "organisme_formation",
+          "label": "Organisme de formation",
+          "type": "short_text",
+          "required": true
+        },
+        {
+          "key": "date_formation",
+          "label": "Date de la formation",
+          "type": "date",
+          "required": true
+        },
+        {
+          "key": "eval_environnement",
+          "label": "Appréciations sur l’environnement de la formation",
+          "type": "table",
+          "required": true,
+          "group": "EVALUATION DE LA FORMATION",
+          "options": {
+            "columns": [
+              {
+                "key": "note",
+                "label": "Note",
+                "type": "single_choice",
+                "required": true,
+                "choices": [
+                  {
+                    "value": "1",
+                    "label": "Très insatisfait"
+                  },
+                  {
+                    "value": "2",
+                    "label": "Insatisfait"
+                  },
+                  {
+                    "value": "3",
+                    "label": "Satisfait"
+                  },
+                  {
+                    "value": "4",
+                    "label": "Très Satisfait"
+                  }
+                ]
+              },
+              {
+                "key": "remarques",
+                "label": "Remarques",
+                "type": "short_text",
+                "required": false
+              }
+            ],
+            "rows": [
+              {
+                "key": "accueil",
+                "label": "L’accueil du centre de formation"
+              },
+              {
+                "key": "salle",
+                "label": "La salle de formation"
+              },
+              {
+                "key": "moyens_materiels",
+                "label": "Les moyens matériels"
+              },
+              {
+                "key": "groupe",
+                "label": "Le groupe (taille, niveau, ambiance)"
+              },
+              {
+                "key": "rythme",
+                "label": "Le rythme de la formation"
+              },
+              {
+                "key": "duree",
+                "label": "La durée de la formation"
+              }
+            ]
+          },
+          "check": "Le Word ne dit pas si chaque ligne doit être notée."
+        },
+        {
+          "key": "eval_formation",
+          "label": "Appréciations sur la formation",
+          "type": "table",
+          "required": true,
+          "group": "EVALUATION DE LA FORMATION",
+          "options": {
+            "columns": [
+              {
+                "key": "note",
+                "label": "Note",
+                "type": "single_choice",
+                "required": true,
+                "choices": [
+                  {
+                    "value": "1",
+                    "label": "Très insatisfait"
+                  },
+                  {
+                    "value": "2",
+                    "label": "Insatisfait"
+                  },
+                  {
+                    "value": "3",
+                    "label": "Satisfait"
+                  },
+                  {
+                    "value": "4",
+                    "label": "Très Satisfait"
+                  }
+                ]
+              },
+              {
+                "key": "remarques",
+                "label": "Remarques",
+                "type": "short_text",
+                "required": false
+              }
+            ],
+            "rows": [
+              {
+                "key": "contenu",
+                "label": "Le contenu de la formation"
+              },
+              {
+                "key": "structure",
+                "label": "La structure de la formation"
+              },
+              {
+                "key": "formateur",
+                "label": "Le formateur"
+              },
+              {
+                "key": "animation",
+                "label": "L’animation de la formation"
+              }
+            ]
+          },
+          "check": "Le Word ne dit pas si chaque ligne doit être notée."
+        },
+        {
+          "key": "eval_globale",
+          "label": "Evaluation globale",
+          "type": "table",
+          "required": true,
+          "group": "EVALUATION DE LA FORMATION",
+          "options": {
+            "columns": [
+              {
+                "key": "note",
+                "label": "Note",
+                "type": "single_choice",
+                "required": true,
+                "choices": [
+                  {
+                    "value": "1",
+                    "label": "Très insatisfait"
+                  },
+                  {
+                    "value": "2",
+                    "label": "Insatisfait"
+                  },
+                  {
+                    "value": "3",
+                    "label": "Satisfait"
+                  },
+                  {
+                    "value": "4",
+                    "label": "Très Satisfait"
+                  }
+                ]
+              },
+              {
+                "key": "remarques",
+                "label": "Remarques",
+                "type": "short_text",
+                "required": false
+              }
+            ],
+            "rows": [
+              {
+                "key": "globale",
+                "label": "Evaluation globale"
+              }
+            ]
+          },
+          "check": "Le Word ne dit pas si chaque ligne doit être notée."
+        },
+        {
+          "key": "points_forts",
+          "label": "Points forts",
+          "type": "long_text",
+          "required": false,
+          "group": "Bilan"
+        },
+        {
+          "key": "points_a_ameliorer",
+          "label": "Points à améliorer",
+          "type": "long_text",
+          "required": false,
+          "group": "Bilan"
+        },
+        {
+          "key": "attentes",
+          "label": "La formation a-t-elle répondu à vos attentes",
+          "type": "long_text",
+          "required": false,
+          "group": "Bilan",
+          "check": "Question fermée : pourrait devenir un Oui / Non suivi d’une précision."
+        },
+        {
+          "key": "utilite_travail",
+          "label": "La formation va-t-elle vous servir dans votre travail",
+          "type": "long_text",
+          "required": false,
+          "group": "Bilan",
+          "check": "Question fermée : pourrait devenir un Oui / Non suivi d’une précision."
+        },
+        {
+          "key": "commentaires",
+          "label": "Commentaires complémentaires",
+          "type": "long_text",
+          "required": false,
+          "group": "Bilan"
+        }
+      ],
+      "signers": [],
+      "ignored": []
+    }
+  ]
+}

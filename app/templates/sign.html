@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_answers.html" import render_answers, signers_table %}
+{% set validation = me.kind == "validation" %}
+{% set accept = "Valider" if validation else "Signer" %}
+{% block head %}<meta name="referrer" content="no-referrer">{% endblock %}
+{% block nav %}{% endblock %}
+{% block title %}{{ "Validation" if validation else "Signature" }} · {{ sub.title }}{% endblock %}
+{% block content %}
+<h1>{{ sub.title }}</h1>
+<p class="muted">Demandé par {{ sub.requester_name }} · soumis le {{ sub.submitted_at|fr_datetime }}</p>
+
+{% if me.signed_at %}
+<div class="alert success" role="status">
+  <p>{% if just_decided %}<strong>Merci, votre {{ "validation" if validation else "signature" }} est enregistrée.</strong>
+  {% else %}Vous avez {{ "validé ce formulaire" if validation else "signé ce dossier" }} le {{ me.signed_at|fr_datetime }}.{% endif %}</p>
+  {% if sub.status == "signed" %}<p>Le circuit est terminé. <a class="button" href="/submissions/{{ sub.id }}/pdf">Télécharger le PDF</a></p>
+  {% elif validation %}<p>Les signataires vont être invités un par un.</p>{% endif %}
+</div>
+{% elif me.refused_at %}
+<div class="alert error" role="status">
+  <p>{% if just_decided %}<strong>Votre refus est enregistré.</strong>{% else %}Vous avez refusé ce dossier le {{ me.refused_at|fr_datetime }}.{% endif %}
+  Le circuit est arrêté et le demandeur est prévenu.</p>
+  {% if me.refusal_reason %}<p>Motif : {{ me.refusal_reason }}</p>{% endif %}
+</div>
+{% elif not me.my_turn %}
+<div class="alert info" role="status">
+  {% if sub.status == "cancelled" %}<p>Ce dossier a été annulé par les RH : votre décision n'est plus demandée.</p>
+  {% elif sub.status in ("validation_refused", "signature_refused") %}<p>Ce dossier a été refusé à une étape précédente : votre décision n'est plus demandée.</p>
+  {% else %}<p>Ce n'est pas encore votre tour : vous pourrez décider une fois les étapes précédentes terminées.</p>{% endif %}
+</div>
+{% else %}
+<div class="alert info sign-request">
+  <p>Votre {{ "validation" if validation else "signature" }} est demandée en tant que <strong>{{ me.role }}</strong> ({{ me.signer_name }}).</p>
+  <p class="muted">{% if validation %}Relisez le formulaire ci-dessous. En le validant, vous lancez les signatures ; en le refusant, aucune signature n'est demandée et le demandeur est prévenu.
+  {% else %}Relisez le dossier ci-dessous. En signant, vous l'approuvez et l'étape suivante est invitée ; en refusant, le circuit s'arrête et le demandeur est prévenu.{% endif %}</p>
+</div>
+{% endif %}
+
+<h2>Réponses</h2>
+{{ render_answers(sub.definition, sub.answers, "/submissions/" ~ sub.id ~ "/files/") }}
+
+<h2>Circuit</h2>
+{{ signers_table(signatures, sub.status) }}
+
+{% if me.my_turn and not me.signed_at and not me.refused_at %}
+<div class="sign-box" id="sign-box">
+  <p>En cliquant sur « {{ accept }} », vous approuvez {{ "ce formulaire" if validation else "ce dossier" }} en tant que <strong>{{ me.role }}</strong>.</p>
+  <div class="decide">
+    <form method="post" action="/sign/{{ token }}">
+      <input type="hidden" name="decision" value="approve">
+      <button type="submit" class="big">{{ accept }}</button>
+    </form>
+  </div>
+  <details>
+    <summary>Refuser {{ "ce formulaire" if validation else "de signer" }}</summary>
+    <form method="post" action="/sign/{{ token }}">
+      <input type="hidden" name="decision" value="refuse">
+      <textarea name="reason" maxlength="1000" placeholder="Motif (facultatif), transmis au demandeur" aria-label="Motif du refus (facultatif)"></textarea>
+      <button type="submit" class="danger">Refuser</button>
+    </form>
+  </details>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+  // Confort : évite le double envoi. Le serveur n'enregistre de toute façon qu'une décision par étape.
+  document.getElementById('sign-box')?.addEventListener('submit', (e) => {
+    e.currentTarget.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  });
+</script>
+{% endblock %}

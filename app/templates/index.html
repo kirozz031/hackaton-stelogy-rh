@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Vos formulaires Word, à remplir et signer en ligne</h1>
+  <p class="lead">Le LLM transforme chaque formulaire Word en formulaire web. Les RH vérifient et publient, les salariés remplissent, chaque signataire signe depuis un lien personnel, et le dossier signé sort en PDF.</p>
+</section>
+
+<div class="home">
+  <a class="card space" href="/rh">
+    <h2>Espace RH</h2>
+    <p class="muted">Importer un formulaire Word, corriger et publier les modèles, suivre les dossiers. Accès par mot de passe.</p>
+    <span class="go">Gérer les modèles et les dossiers <span aria-hidden="true">→</span></span>
+  </a>
+  <a class="card space" href="/forms">
+    <h2>Espace salarié</h2>
+    <p class="muted">Remplir un formulaire publié et l'envoyer pour validation, puis suivre son dossier.</p>
+    <span class="go">Remplir un formulaire <span aria-hidden="true">→</span></span>
+  </a>
+</div>
+
+<ol class="steps" aria-label="Le parcours">
+  <li><strong>Importer</strong><span>Le Word, que le LLM transforme en formulaire.</span></li>
+  <li><strong>Vérifier et publier</strong><span>Les RH relisent les points signalés, choisissent validateur et signataires, et publient ; une nouvelle version laisse les dossiers déjà faits intacts.</span></li>
+  <li><strong>Remplir</strong><span>Le salarié remplit le formulaire, les conditions s'appliquent en direct.</span></li>
+  <li><strong>Valider et signer</strong><span>Le validateur approuve, puis chaque signataire est invité à son tour ; le PDF, avec son empreinte et l'historique, est prêt dès la dernière signature.</span></li>
+</ol>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% set p = request.url.path %}
+<nav class="subnav" aria-label="Espace RH">
+  <a href="/rh"{% if p == "/rh" or p.startswith("/rh/templates") %} aria-current="page"{% endif %}>Modèles</a>
+  <a href="/rh/dossiers"{% if p.startswith("/rh/dossiers") %} aria-current="page"{% endif %}>Dossiers</a>
+  <a href="/rh/referentiel"{% if p.startswith("/rh/referentiel") %} aria-current="page"{% endif %}>Référentiel</a>
+</nav>

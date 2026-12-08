@@ -1,0 +1,81 @@
+{% macro render_answers(d, answers, file_base) %}
+{% set shown = visible_keys(d.fields, answers) %}
+{% for group, fields in blocks(d.fields) %}
+  {% set vis = fields|selectattr("key", "in", shown)|list %}
+  {% if vis %}
+  {% if group %}<h3 class="group-title">{{ group }}</h3>{% endif %}
+  <dl class="answers">
+  {% for f in vis %}
+    {% set v = answers.get(f.key) %}
+    <dt>{{ f.label }}</dt>
+    <dd>
+    {% if v is none %}<span class="empty">Non renseigné</span>
+    {% elif f.type == "table" %}{{ table(f, v) }}
+    {% elif f.type == "attachment" %}<a href="{{ file_base }}{{ f.key }}">{{ v.filename }}</a>
+    {% elif f.type == "long_text" %}{{ v|nl2br }}
+    {% else %}{{ v|answer(f) }}{% endif %}
+    </dd>
+  {% endfor %}
+  </dl>
+  {% endif %}
+{% endfor %}
+{% endmacro %}
+
+{% macro table(f, v) %}
+{% set header, body = table_view(f, v) %}
+<table class="grid readonly">
+  <thead><tr>{% for h in header %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in body %}<tr>{% for cell in row %}<td data-label="{{ header[loop.index0] }}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% endmacro %}
+
+{% macro signers_table(signatures, status="", rh_view=False) %}
+{% set cancelled = status == "cancelled" %}
+{% set stopped = cancelled or signatures|selectattr("refused_at")|list %}
+<ol class="signer-list">
+  {% for s in signatures %}
+  {% set state = "done" if s.signed_at else "refused" if s.refused_at else "active" if s.invited and not stopped else "upcoming" %}
+  {% set validation = s.kind == "validation" %}
+  <li class="{{ state }}">
+    <span class="step" aria-hidden="true">{% if s.signed_at %}<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>{% elif s.refused_at %}✕{% else %}{{ loop.index }}{% endif %}</span>
+    <span class="who">{% if validation %}<span class="kind">Validation</span>{% endif %}<strong>{{ s.role }}</strong><span class="muted">{{ s.signer_name }}{% if rh_view %} · {{ s.signer_email }}{% endif %}</span></span>
+    {% if s.signed_at %}<span class="badge signed">{{ "Validé" if validation else "Signé" }} le {{ s.signed_at|fr_datetime }}</span>
+    {% elif s.refused_at %}<span class="badge refused">Refusé le {{ s.refused_at|fr_datetime }}</span>
+    {% elif cancelled and s.invited %}<span class="badge">Annulé</span>
+    {% elif stopped %}<span class="badge">Non sollicité</span>
+    {% elif not s.invited %}<span class="badge">À venir</span>
+    {% elif s.expired %}<span class="badge warn">Lien expiré le {{ s.expires_at|fr_datetime }}</span>
+    {% elif s.sent_at %}<span class="badge pending_signature">En cours · invité le {{ s.sent_at|fr_datetime }}</span>
+    {% else %}<span class="badge warn">En cours · e-mail non envoyé</span>{% endif %}
+    {% if s.refusal_reason %}<p class="reason">Motif : {{ s.refusal_reason }}</p>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro journal_list(events, rh_view=False) %}
+<ol class="journal">
+  {% for e in events %}
+  {% set dt = e.detail %}
+  {% if e.actor in ("Système", "RH") %}{% set who = (dt.role ~ (" (" ~ dt.name ~ ")" if dt.name else "")) if dt.role else "" %}{% else %}{% set who = e.actor %}{% endif %}
+  <li>
+    <span class="when">{{ e.at|fr_datetime }}</span>
+    <span class="what"><strong>{{ EVENT_LABELS.get(e.event, e.event) }}</strong>{% if who %} · {{ who }}{% endif %}{% if rh_view and dt.email %} · {{ dt.email }}{% endif %}
+    {% if dt.reason %}<span class="reason">Motif : {{ dt.reason }}</span>{% endif %}</span>
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro integrity_box(integrity) %}
+{% if not integrity.checked %}
+<div class="alert info integrity"><p>Dossier soumis avant le contrôle d'intégrité : il n'a pas d'empreinte à comparer.</p></div>
+{% elif integrity.ok %}
+<div class="alert success integrity"><p><strong>Intégrité vérifiée.</strong> Contenu, pièces jointes, circuit et journal correspondent à l'empreinte enregistrée à la soumission.</p>
+<p class="fingerprint">Empreinte (SHA-256) : <code>{{ integrity.fingerprint }}</code></p></div>
+{% else %}
+<div class="alert error integrity" role="alert"><p><strong>Altération détectée.</strong></p>
+<ul>{% for p in integrity.problems %}<li>{{ p }}</li>{% endfor %}</ul>
+<p class="fingerprint">Empreinte enregistrée (SHA-256) : <code>{{ integrity.fingerprint }}</code></p></div>
+{% endif %}
+{% endmacro %}

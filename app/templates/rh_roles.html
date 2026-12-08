@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Référentiel · Espace RH{% endblock %}
+{% block content %}
+<h1>Espace RH</h1>
+{% include "_rh_nav.html" %}
+<p class="muted">Qui tient chaque rôle de validation ou de signature. Un changement vaut pour les dossiers soumis ensuite : un dossier déjà soumis garde les noms et adresses de sa soumission.</p>
+{% if errors %}
+<div class="alert error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+{% endif %}
+<section class="card">
+  <h2>Rôles <span class="count">{{ holders|length }}</span></h2>
+  <table class="list roles">
+    <thead><tr><th>Rôle</th><th>Personne et adresse e-mail</th></tr></thead>
+    <tbody>
+    {% for h in holders %}
+      <tr>
+        <td><strong>{{ h.role }}</strong></td>
+        <td>
+          <form method="post" action="/rh/referentiel" class="inline add-holder">
+            <input type="hidden" name="action" value="update">
+            <input type="hidden" name="role" value="{{ h.role }}">
+            <input type="text" name="name" value="{{ h.name }}" required maxlength="200" aria-label="Nom pour {{ h.role }}">
+            <input type="email" name="email" value="{{ h.email }}" required maxlength="254" aria-label="E-mail pour {{ h.role }}">
+            <button type="submit" class="secondary small">Enregistrer</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h3>Ajouter un rôle</h3>
+  <form method="post" action="/rh/referentiel" class="inline add-holder">
+    <input type="hidden" name="action" value="add">
+    <input type="text" name="role" required maxlength="100" placeholder="Rôle (ex. Directeur)" aria-label="Rôle">
+    <input type="text" name="name" required maxlength="200" placeholder="Nom" aria-label="Nom de la personne">
+    <input type="email" name="email" required maxlength="254" placeholder="E-mail" aria-label="E-mail de la personne">
+    <button type="submit" class="secondary small">Ajouter</button>
+  </form>
+</section>
+{% endblock %}

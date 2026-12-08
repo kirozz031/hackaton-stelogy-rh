@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Espace salarié{% endblock %}
+{% block content %}
+<h1>Espace salarié</h1>
+<p class="muted">Choisissez le formulaire à remplir.</p>
+{% if models %}
+<ul class="form-list">
+  {% for m in models %}
+  <li><a class="card" href="/forms/{{ m.id }}">
+    <span class="form-item"><strong>{{ m.title }}</strong><span class="muted">Publié le {{ m.published_at|fr_datetime }}</span></span>
+    <span class="go">Remplir <span aria-hidden="true">→</span></span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty-state">
+  <p><strong>Aucun formulaire publié pour l'instant.</strong></p>
+  <p class="muted">Les formulaires apparaissent ici dès que les RH les publient.</p>
+</div>
+{% endif %}
+{% endblock %}

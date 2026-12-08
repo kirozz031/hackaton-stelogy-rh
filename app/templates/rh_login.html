@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Connexion · Espace RH{% endblock %}
+{% block content %}
+<div class="message login">
+  <h1>Espace RH</h1>
+  {% if not configured %}
+  <div class="alert error" role="alert"><p>L'espace RH est fermé : définissez <code>RH_PASSWORD</code> dans le fichier <code>.env</code>, puis relancez le serveur.</p></div>
+  {% else %}
+  <p class="muted">Réservé aux RH : import et publication des modèles, suivi des dossiers, référentiel des signataires.</p>
+  {% if error %}<div class="alert error" role="alert"><p>{{ error }}</p></div>{% endif %}
+  <form method="post" action="/rh/login" class="login-form">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="label" for="password">Mot de passe RH</label>
+    <input type="password" id="password" name="password" required autofocus autocomplete="current-password">
+    <button type="submit">Se connecter</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

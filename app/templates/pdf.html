@@ -1,0 +1,127 @@
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @page {
+    size: a4 portrait;
+    margin: 2.3cm 1.8cm 2.1cm 1.8cm;
+    @frame header { -pdf-frame-content: page-header; top: 0.9cm; left: 1.8cm; right: 1.8cm; height: 0.8cm; }
+    @frame footer { -pdf-frame-content: page-footer; bottom: 0.8cm; left: 1.8cm; right: 1.8cm; height: 0.8cm; }
+  }
+  body { font-family: Helvetica; font-size: 10pt; color: #1c2430; }
+  #page-header td, #page-footer td { font-size: 8pt; color: #667085; padding: 0 0 3pt 0; }
+  #page-header td { border-bottom: 0.5px solid #c9cfd8; }
+  #page-footer td { border-top: 0.5px solid #c9cfd8; padding: 4pt 0 0 0; }
+  .brand { color: #2346b8; font-weight: bold; }
+  .right { text-align: right; }
+  h1 { font-size: 17pt; margin: 0 0 8pt 0; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 4pt 6pt; vertical-align: top; text-align: left; }
+  table.summary { background-color: #f3f5f9; margin: 0 0 6pt 0; }
+  table.summary td { padding: 6pt 8pt 5pt 8pt; }
+  .k { font-size: 7.5pt; color: #667085; }
+  .v { font-size: 10pt; font-weight: bold; color: #1c2430; }
+  .v-ok { font-size: 10pt; font-weight: bold; color: #11734f; }
+  table.answers td { border-bottom: 0.5px solid #e3e6ea; }
+  td.label { width: 38%; color: #667085; }
+  td.grid-title { font-weight: bold; color: #1c2430; padding: 10pt 0 3pt 0; }
+  .empty { color: #667085; font-style: italic; }
+  table.grid { margin: 3pt 0 4pt 0; }
+  table.grid th, table.grid td.c { border: 0.5px solid #c9cfd8; }
+  table.grid th { background-color: #eef1f6; font-size: 9pt; }
+  table.signers th { background-color: #eef1f6; border-bottom: 0.5px solid #c9cfd8; font-size: 9pt; }
+  table.signers td { border-bottom: 0.5px solid #e3e6ea; }
+  /* Bloc des signatures gardé d'un seul tenant avec sa note (il est court). */
+  table.signers { -pdf-keep-with-next: true; }
+  table.history { -pdf-keep-with-next: false; margin-top: 10pt; }
+  table.history td { font-size: 8.5pt; }
+  .note { font-size: 8.5pt; color: #667085; margin: 6pt 0 0 0; }
+  /* Titre de groupe = 1re ligne du tableau, répétée : jamais seul en bas de page, rappelé en haut de la suivante. */
+  table td.group-head { font-size: 11pt; font-weight: bold; color: #2346b8; padding: 14pt 0 3pt 0; border-bottom: 1px solid #c9cfd8; }
+</style>
+</head>
+<body>
+<div id="page-header">
+  <table><tr>
+    <td><span class="brand">Formulaires RH</span> · Dossier validé et signé électroniquement</td>
+    <td class="right">Réf. {{ (sub.id|string)[:8]|upper }}</td>
+  </tr></table>
+</div>
+<div id="page-footer">
+  <table><tr>
+    <td>{{ sub.title }}</td>
+    <td class="right">Page <pdf:pagenumber> / <pdf:pagecount></td>
+  </tr></table>
+</div>
+
+<h1>{{ sub.title }}</h1>
+<table class="summary"><tr>
+  <td><span class="k">DEMANDÉ PAR</span><br><span class="v">{{ sub.requester_name }}</span></td>
+  <td><span class="k">SOUMIS LE</span><br><span class="v">{{ sub.submitted_at|fr_datetime }}</span></td>
+  <td><span class="k">TERMINÉ LE</span><br><span class="v-ok">{{ sub.signed_at|fr_datetime }}</span></td>
+  <td><span class="k">VERSION DU FORMULAIRE</span><br><span class="v">{{ sub.version }}</span></td>
+</tr></table>
+
+{% set fields = sub.definition.fields %}
+{% set shown = visible_keys(fields, sub.answers) %}
+{% for group, items in blocks(fields) %}
+  {% set ns = namespace(segs=[], cur=[]) %}
+  {% for f in items|selectattr("key", "in", shown) %}
+    {% if f.type == "table" and sub.answers.get(f.key) is not none %}
+      {% if ns.cur %}{% set ns.segs = ns.segs + [("rows", ns.cur)] %}{% set ns.cur = [] %}{% endif %}
+      {% set ns.segs = ns.segs + [("grid", f)] %}
+    {% else %}{% set ns.cur = ns.cur + [f] %}{% endif %}
+  {% endfor %}
+  {% if ns.cur %}{% set ns.segs = ns.segs + [("rows", ns.cur)] %}{% endif %}
+  {% for kind, item in ns.segs %}
+    {% set head = group if loop.first else none %}
+    {% if kind == "grid" %}
+      {% set header, body = table_view(item, sub.answers.get(item.key)) %}
+      <table class="grid" repeat="{{ 3 if head else 2 }}">
+        {% if head %}<tr><td colspan="{{ header|length }}" class="group-head">{{ head }}</td></tr>{% endif %}
+        <tr><td colspan="{{ header|length }}" class="grid-title">{{ item.label }}</td></tr>
+        <tr>{% for h in header %}<th>{{ h }}</th>{% endfor %}</tr>
+        {% for row in body %}<tr>{% for cell in row %}<td class="c">{{ cell }}</td>{% endfor %}</tr>{% endfor %}
+      </table>
+    {% else %}
+      <table class="answers"{% if head %} repeat="1"{% endif %}>
+        {% if head %}<tr><td colspan="2" class="group-head">{{ head }}</td></tr>{% endif %}
+        {% for f in item %}
+          {% set v = sub.answers.get(f.key) %}
+          <tr>
+            <td class="label">{{ f.label }}</td>
+            <td>{% if v is none %}<span class="empty">Non renseigné</span>{% elif f.type == "long_text" %}{{ v|nl2br }}{% else %}{{ v|answer(f) }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% endif %}
+  {% endfor %}
+{% endfor %}
+
+<table class="signers" repeat="2">
+  <tr><td colspan="3" class="group-head">Validation et signatures</td></tr>
+  <tr><th>Rôle</th><th>Nom</th><th>Validé ou signé le</th></tr>
+  {% for s in signatures %}
+  <tr><td><b>{{ s.role }}</b>{% if s.kind == "validation" %} · Validation{% endif %}</td><td>{{ s.signer_name }}</td><td>{{ s.signed_at|fr_datetime }}</td></tr>
+  {% endfor %}
+</table>
+{% set steps = signatures|selectattr("kind", "equalto", "signature")|list %}
+<p class="note">{% if not steps %}Le formulaire a été validé{% elif signatures|selectattr("kind", "equalto", "validation")|list %}Le formulaire a été validé, puis chaque signataire l'a approuvé à son tour{% else %}Chaque signataire a approuvé ce dossier{% endif %}, depuis un lien personnel reçu par e-mail.</p>
+{% if integrity.checked %}
+<p class="note">Empreinte du dossier (SHA-256) : {{ integrity.fingerprint }}<br>
+{% if integrity.ok %}Contrôle d'intégrité au moment de l'export : contenu, pièces jointes et journal conformes à cette empreinte.{% else %}ATTENTION : altération détectée au moment de l'export ({{ integrity.problems|join(" ") }}){% endif %}</p>
+{% endif %}
+
+{% if events %}
+<table class="signers history" repeat="2">
+  <tr><td colspan="3" class="group-head">Historique du dossier</td></tr>
+  <tr><th>Date</th><th>Événement</th><th>Par ou pour</th></tr>
+  {% for e in events %}
+  {% set dt = e.detail %}
+  <tr><td>{{ e.at|fr_datetime }}</td><td>{{ EVENT_LABELS.get(e.event, e.event) }}{% if dt.reason %} · Motif : {{ dt.reason }}{% endif %}</td>
+      <td>{% if e.actor in ("Système", "RH") %}{% if dt.role %}{{ dt.role }}{% if dt.name %} ({{ dt.name }}){% endif %}{% endif %}{% else %}{{ e.actor }}{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+</body>
+</html>

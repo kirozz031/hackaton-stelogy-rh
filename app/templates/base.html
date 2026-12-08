@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% block head %}{% endblock %}
+<title>{% block title %}Formulaires RH{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{% set path = request.url.path if request is defined else "" %}
+<header class="top">
+  <a class="brand" href="/"><span class="logo" aria-hidden="true">RH</span><span class="brand-name">Formulaires RH</span></a>
+  {% block nav %}<nav aria-label="Navigation principale">
+    <a href="/rh"{% if path.startswith("/rh") %} aria-current="page"{% endif %}>Espace RH</a>
+    <a href="/forms"{% if path.startswith("/forms") or path.startswith("/submissions") %} aria-current="page"{% endif %}>Espace salarié</a>
+    {% if request is defined and is_rh(request) %}<form method="post" action="/rh/logout" class="logout"><button type="submit" class="link">Se déconnecter</button></form>{% endif %}
+  </nav>{% endblock %}
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

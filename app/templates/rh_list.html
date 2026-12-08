@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Espace RH{% endblock %}
+{% block content %}
+<h1>Espace RH</h1>
+{% include "_rh_nav.html" %}
+<p class="muted">Importez un formulaire Word, vérifiez ce que le LLM en a extrait, puis publiez-le pour les salariés.</p>
+<section class="card import">
+  <h2>Importer un formulaire Word</h2>
+  <p class="muted">Fichier .docx vierge (jamais un formulaire déjà rempli : son contenu est envoyé au LLM de Scaleway). Chaque formulaire trouvé dans le fichier devient un modèle en brouillon, à vérifier avant publication.</p>
+  <form id="import-docx-form" class="inline" data-import="docx">
+    <input type="file" name="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required aria-label="Fichier Word">
+    <button type="submit">Analyser et importer</button>
+  </form>
+  <p class="import-status muted" role="status" hidden>Analyse en cours… comptez jusqu'à une minute.</p>
+  <div class="alert error" role="alert" hidden></div>
+  <details class="import-json">
+    <summary>Importer un JSON déjà produit</summary>
+    <form id="import-json-form" class="inline" data-import="json">
+      <input type="file" name="file" accept=".json,application/json" required aria-label="Fichier JSON">
+      <button type="submit" class="secondary">Importer le JSON</button>
+    </form>
+  </details>
+</section>
+
+<h2>Modèles <span class="count">{{ models|length }}</span></h2>
+{% if models %}
+<table class="list models">
+  <thead><tr><th>Titre</th><th>Version</th><th>Fichier source</th><th>Statut</th><th>Créé le</th></tr></thead>
+  <tbody>
+  {% for m in models %}
+    <tr{% if m.status == "archived" %} class="archived"{% endif %}>
+      <td class="title"><a href="/rh/templates/{{ m.id }}">{{ m.title }}</a></td>
+      <td class="muted">v{{ m.version }}</td>
+      <td class="muted src">{% if m.source_document_id %}<a href="/rh/templates/{{ m.id }}/source" title="Télécharger le Word d'origine">{{ m.source_filename }}</a>{% else %}{{ m.source_filename }}{% endif %}</td>
+      <td><span class="badge {{ m.status }}">{{ STATUS_LABELS[m.status] }}</span></td>
+      <td class="muted date">{{ m.created_at|fr_datetime }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <p><strong>Aucun modèle pour l'instant.</strong></p>
+  <p class="muted">Importez un formulaire Word pour créer votre premier modèle.</p>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/import.js"></script>{% endblock %}

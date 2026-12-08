@@ -1,0 +1,75 @@
+{% macro render_fields(d) %}
+{% for group, fields in blocks(d.fields) %}
+  {% if group %}<fieldset class="group"><legend>{{ group }}</legend>{% endif %}
+  {% for f in fields %}{{ field(f) }}{% endfor %}
+  {% if group %}</fieldset>{% endif %}
+{% endfor %}
+{% endmacro %}
+
+{% macro star(f) %}{% if f.required %} <span class="req" title="Obligatoire">*</span>{% endif %}{% endmacro %}
+
+{% macro field(f) %}
+{% set id = "f-" ~ f.key %}
+<div class="field" data-key="{{ f.key }}" data-type="{{ f.type }}"{% if f.visible_if %} data-visible-if='{{ f.visible_if|tojson }}'{% endif %}>
+{% if f.type in ("yes_no", "single_choice", "multiple_choice", "table") %}
+  <span class="label" id="{{ id }}-label">{{ f.label }}{{ star(f) }}</span>
+  <div class="options" role="group" aria-labelledby="{{ id }}-label">
+  {% if f.type == "yes_no" %}
+    <label class="opt"><input type="radio" name="{{ f.key }}" value="true"{% if f.required %} required{% endif %}> Oui</label>
+    <label class="opt"><input type="radio" name="{{ f.key }}" value="false"> Non</label>
+  {% elif f.type == "single_choice" %}
+    {% for c in f.options.choices %}
+    <label class="opt"><input type="radio" name="{{ f.key }}" value="{{ c.value }}"{% if f.required and loop.first %} required{% endif %}> {{ c.label }}</label>
+    {% endfor %}
+  {% elif f.type == "multiple_choice" %}
+    {% for c in f.options.choices %}
+    <label class="opt"><input type="checkbox" value="{{ c.value }}"> {{ c.label }}</label>
+    {% endfor %}
+  {% else %}
+    {{ table(f) }}
+  {% endif %}
+  </div>
+{% else %}
+  <label class="label" for="{{ id }}">{{ f.label }}{{ star(f) }}</label>
+  {% if f.type == "long_text" %}
+  <textarea id="{{ id }}" rows="4"{% if f.required %} required{% endif %}></textarea>
+  {% elif f.type == "date" %}
+  <input type="date" id="{{ id }}" class="short"{% if f.required %} required{% endif %}>
+  {% elif f.type == "number" %}
+  <input type="number" step="any" id="{{ id }}" class="short"{% if f.required %} required{% endif %}>
+  {% elif f.type == "amount" %}
+  <span class="amount"><input type="number" step="0.01" id="{{ id }}"{% if f.required %} required{% endif %}><span>€</span></span>
+  {% elif f.type == "attachment" %}
+  <input type="file" id="{{ id }}" accept="{{ UPLOAD_ACCEPT }}"{% if f.required %} required{% endif %}>
+  <small class="hint">{{ UPLOAD_HINT }}</small>
+  {% else %}
+  <input type="text" id="{{ id }}"{% if f.required %} required{% endif %}>
+  {% endif %}
+{% endif %}
+  <p class="error" data-error-for="{{ f.key }}" hidden></p>
+</div>
+{% endmacro %}
+
+{% macro cell(c) %}
+{% if c.type == "yes_no" %}<input type="checkbox" data-col="{{ c.key }}" data-col-type="yes_no" aria-label="{{ c.label }}">
+{% elif c.type == "date" %}<input type="date" data-col="{{ c.key }}" data-col-type="date" aria-label="{{ c.label }}">
+{% elif c.type in ("number", "amount") %}<input type="number" step="{{ '0.01' if c.type == 'amount' else 'any' }}" data-col="{{ c.key }}" data-col-type="{{ c.type }}" aria-label="{{ c.label }}">
+{% elif c.type == "single_choice" %}<select data-col="{{ c.key }}" data-col-type="choice" aria-label="{{ c.label }}"><option value="">Choisir…</option>{% for ch in c.choices %}<option value="{{ ch.value }}">{{ ch.label }}</option>{% endfor %}</select>
+{% else %}<input type="text" data-col="{{ c.key }}" data-col-type="text" aria-label="{{ c.label }}">
+{% endif %}
+{% endmacro %}
+
+{% macro table(f) %}
+{% set rows = f.options.rows %}
+<table class="grid">
+  <thead><tr>{% if rows %}<th></th>{% endif %}{% for c in f.options.columns %}<th>{{ c.label }}</th>{% endfor %}{% if not rows %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% if rows %}
+    {% for r in rows %}<tr><th scope="row">{{ r.label }}</th>{% for c in f.options.columns %}<td data-label="{{ c.label }}" data-ctype="{{ c.type }}">{{ cell(c) }}</td>{% endfor %}</tr>{% endfor %}
+  {% else %}
+    <tr>{% for c in f.options.columns %}<td data-label="{{ c.label }}" data-ctype="{{ c.type }}">{{ cell(c) }}</td>{% endfor %}<td class="row-tools"><button type="button" class="icon" data-remove-row title="Supprimer la ligne" aria-label="Supprimer la ligne"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></td></tr>
+  {% endif %}
+  </tbody>
+</table>
+{% if not rows %}<button type="button" class="secondary small" data-add-row>+ Ajouter une ligne</button>{% endif %}
+{% endmacro %}

@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+{% from "_fields.html" import render_fields %}
+{% set draft = tpl.status == "draft" %}
+{% set edit_url = "/rh/templates/" ~ tpl.id ~ "/edit" %}
+{% set published = versions|selectattr("status", "equalto", "published")|first %}
+{% set next_draft = versions|selectattr("status", "equalto", "draft")|first %}
+{% block title %}{{ tpl.title }} · Espace RH{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/rh">Espace RH</a></p>
+<div class="title-row">
+  <h1>{{ tpl.title }}</h1>
+  <span class="badge">v{{ tpl.version }}</span>
+  <span class="badge {{ tpl.status }}">{{ STATUS_LABELS[tpl.status] }}</span>
+</div>
+<p class="muted">Importé depuis {% if tpl.source_document_id %}<a href="/rh/templates/{{ tpl.id }}/source" title="Télécharger le Word d'origine">{{ tpl.source_filename }}</a>{% else %}{{ tpl.source_filename }}{% endif %} · version créée le {{ tpl.created_at|fr_datetime }}{% if tpl.published_at %} · publiée le {{ tpl.published_at|fr_datetime }}{% endif %}</p>
+{% if versions|length > 1 %}
+<p class="versions">Versions :
+  {% for v in versions %}{% if v.id == tpl.id %}<strong>v{{ v.version }} ({{ STATUS_LABELS[v.status]|lower }})</strong>{% else %}<a href="/rh/templates/{{ v.id }}">v{{ v.version }} ({{ STATUS_LABELS[v.status]|lower }})</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}
+</p>
+{% endif %}
+
+{% if errors %}
+<div class="alert error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+{% if draft and published %}
+<div class="alert info"><p>Brouillon de la version {{ tpl.version }}. Les salariés remplissent toujours la <a href="/rh/templates/{{ published.id }}">version {{ published.version }}</a> jusqu'à la publication de celle-ci ; les dossiers déjà soumis gardent leur version.</p></div>
+{% elif tpl.status == "archived" %}
+<div class="alert info"><p>Version archivée : elle n'est plus proposée aux salariés. Les {{ used }} dossier(s) soumis avec elle la conservent telle quelle.{% if published %} Version en service : <a href="/rh/templates/{{ published.id }}">v{{ published.version }}</a>.{% endif %}</p></div>
+{% endif %}
+
+{% if draft %}
+<section class="card review{{ ' has-checks' if checks }}">
+  <div class="title-row">
+    <h2>Points à vérifier</h2>
+    {% if checks %}<span class="badge warn">{{ checks|length }} à vérifier</span>{% else %}<span class="badge published">Rien à signaler</span>{% endif %}
+  </div>
+  {% if checks %}
+  <p class="muted">Corrigez si besoin, puis marquez chaque point comme vérifié : la publication reste bloquée tant qu'il en reste.</p>
+  <ul class="checks">
+  {% for label, text, action, key, index in checks %}
+    <li>
+      <span><strong>{{ label }}</strong> : {{ text }}</span>
+      <form method="post" action="{{ edit_url }}">
+        <input type="hidden" name="action" value="{{ action }}">
+        <input type="hidden" name="key" value="{{ key }}">
+        <input type="hidden" name="index" value="{{ index }}">
+        <button type="submit" class="secondary small">Vérifié</button>
+      </form>
+    </li>
+  {% endfor %}
+  </ul>
+  {% else %}<p class="muted">Aucun point en attente.</p>{% endif %}
+  {% if reviewed %}
+  <details class="reviewed">
+    <summary>Points déjà vérifiés ({{ reviewed|length }})</summary>
+    <ul class="checks ignored">{% for r in reviewed %}<li><strong>{{ r.label }}</strong> : {{ r.check }} <span class="muted">— vérifié le {{ r.at|fr_datetime }}</span></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  <h3>Textes du Word non transformés</h3>
+  {% if d.ignored %}
+  <ul class="checks ignored">{% for item in d.ignored %}<li>« {{ item.text }} » <span class="muted">: {{ item.reason }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="muted">Aucun.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Champs <span class="count">{{ d.fields|length }}</span></h2>
+  <form method="post" action="{{ edit_url }}" class="inline form-title">
+    <input type="hidden" name="action" value="title">
+    <label for="form-title">Titre du formulaire</label>
+    <input type="text" id="form-title" name="title" value="{{ d.title }}" required maxlength="200">
+    <button type="submit" class="secondary small">Renommer</button>
+  </form>
+  <table class="list fields">
+    <thead><tr><th>Libellé</th><th>Type</th><th>Obligatoire</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+    {% for f in d.fields %}
+      {% set current = condition_json(f.visible_if) %}
+      {% set options = conditions|rejectattr("field", "equalto", f.key)|list %}
+      <tr id="champ-{{ f.key }}"{% if f.check %} class="has-check"{% endif %}>
+        <td>
+          <form method="post" action="{{ edit_url }}" class="inline">
+            <input type="hidden" name="action" value="label">
+            <input type="hidden" name="key" value="{{ f.key }}">
+            <input type="text" name="label" value="{{ f.label }}" required aria-label="Libellé de {{ f.key }}">
+            <button type="submit" class="secondary small">Renommer</button>
+          </form>
+          <div class="meta">
+            {% if f.group %}<span>Groupe : {{ f.group }}</span>{% endif %}
+            {% if f.visible_if %}<span>Visible si {{ describe_condition(d.fields, f.visible_if) }}</span>{% endif %}
+            {% if f.type in ("single_choice", "multiple_choice") %}<span>Choix : {{ f.options.choices|map(attribute="label")|join(" · ") }}</span>{% endif %}
+            {% if f.check %}<span class="warn-text">À vérifier : {{ f.check }}</span>{% endif %}
+          </div>
+          <details class="field-edit">
+            <summary>Type, choix et condition</summary>
+            {% if f.type != "table" %}
+            <form method="post" action="{{ edit_url }}" class="stack">
+              <input type="hidden" name="action" value="set_type">
+              <input type="hidden" name="key" value="{{ f.key }}">
+              <label class="label" for="type-{{ f.key }}">Type</label>
+              <select id="type-{{ f.key }}" name="type">
+                {% for t, tl in TYPE_LABELS.items() if t != "table" %}<option value="{{ t }}"{% if t == f.type %} selected{% endif %}>{{ tl }}</option>{% endfor %}
+              </select>
+              <label class="label" for="choices-{{ f.key }}">Choix, un par ligne <span class="muted">(choix unique ou multiple)</span></label>
+              <textarea id="choices-{{ f.key }}" name="choices" rows="3">{% if f.type in ("single_choice", "multiple_choice") %}{{ f.options.choices|map(attribute="label")|join("\n") }}{% endif %}</textarea>
+              <button type="submit" class="secondary small">Enregistrer le type</button>
+            </form>
+            {% else %}<p class="muted">Tableau : ses colonnes et lignes viennent du Word et ne se modifient pas ici.</p>{% endif %}
+            <form method="post" action="{{ edit_url }}" class="stack">
+              <input type="hidden" name="action" value="set_condition">
+              <input type="hidden" name="key" value="{{ f.key }}">
+              <label class="label" for="cond-{{ f.key }}">Affichage</label>
+              <select id="cond-{{ f.key }}" name="condition">
+                <option value=""{% if not current %} selected{% endif %}>Toujours visible</option>
+                {% if current and current not in options|map(attribute="value") %}<option value="keep" selected>Visible si {{ describe_condition(d.fields, f.visible_if) }}</option>{% endif %}
+                {% for o in options %}<option value="{{ o.value }}"{% if o.value == current %} selected{% endif %}>Visible si {{ o.label }}</option>{% endfor %}
+              </select>
+              <button type="submit" class="secondary small">Enregistrer la condition</button>
+            </form>
+          </details>
+        </td>
+        <td class="type"><span class="type-chip">{{ TYPE_LABELS[f.type] }}</span></td>
+        <td>
+          <form method="post" action="{{ edit_url }}">
+            <input type="hidden" name="action" value="required">
+            <input type="hidden" name="key" value="{{ f.key }}">
+            <button type="submit" class="toggle {{ 'on' if f.required }}" title="Cliquer pour changer">{{ "Oui" if f.required else "Non" }}</button>
+          </form>
+        </td>
+        <td>
+          <form method="post" action="{{ edit_url }}" onsubmit="return confirm('Supprimer ce champ ?')">
+            <input type="hidden" name="action" value="delete_field">
+            <input type="hidden" name="key" value="{{ f.key }}">
+            <button type="submit" class="danger small">Supprimer</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <details class="add-field">
+    <summary>Ajouter un champ</summary>
+    <form method="post" action="{{ edit_url }}" class="stack">
+      <input type="hidden" name="action" value="add_field">
+      <label class="label" for="new-label">Libellé</label>
+      <input type="text" id="new-label" name="label" required maxlength="200">
+      <label class="label" for="new-type">Type</label>
+      <select id="new-type" name="type">
+        {% for t, tl in TYPE_LABELS.items() if t != "table" %}<option value="{{ t }}">{{ tl }}</option>{% endfor %}
+      </select>
+      <label class="label" for="new-choices">Choix, un par ligne <span class="muted">(choix unique ou multiple)</span></label>
+      <textarea id="new-choices" name="choices" rows="3"></textarea>
+      <label class="label" for="new-after">Position</label>
+      <select id="new-after" name="after">
+        <option value="">À la fin</option>
+        {% for f in d.fields %}<option value="{{ f.key }}">Après « {{ f.label }} »</option>{% endfor %}
+      </select>
+      <label class="check"><input type="checkbox" name="required"> Obligatoire</label>
+      <button type="submit" class="secondary small">Ajouter le champ</button>
+    </form>
+  </details>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Validation du formulaire</h2>
+  <p class="muted">Chaque formulaire soumis est d'abord examiné par ce rôle : aucun signataire n'est sollicité avant son accord.</p>
+  {% set validator = d.validator or (none if draft else default_validator) %}
+  {% if validator %}
+  <p><strong>{{ validator }}</strong>
+    {% if validator in holders %}<span class="muted">{{ holders[validator] }}</span>{% else %}<span class="badge warn">Absent du référentiel</span>{% endif %}
+    {% if not d.validator %}<span class="muted">(modèle publié avant le circuit)</span>{% endif %}</p>
+  {% else %}<p class="warn-text">Aucun validateur choisi : obligatoire pour publier.</p>{% endif %}
+  {% if draft and holders %}
+  <form method="post" action="{{ edit_url }}" class="inline add-signer">
+    <input type="hidden" name="action" value="set_validator">
+    <select name="role" aria-label="Rôle du validateur">
+      {% for r in holders %}<option value="{{ r }}"{% if r == d.validator %} selected{% endif %}>{{ r }} ({{ holders[r] }})</option>{% endfor %}
+    </select>
+    <button type="submit" class="secondary small">{{ "Changer de" if d.validator else "Choisir le" }} validateur</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Signataires</h2>
+  <p class="muted">Invités un par un, dans cet ordre, une fois le formulaire validé. Les personnes se gèrent dans le <a href="/rh/referentiel">référentiel</a>.</p>
+  {% if d.signers %}
+  <ol class="signers">
+  {% for s in d.signers %}
+    <li>
+      <div>
+        <strong>{{ s.role }}</strong>
+        {% if s.role in holders %}<span class="muted">{{ holders[s.role] }}</span>
+        {% else %}<span class="badge warn">Absent du référentiel</span>{% endif %}
+        {% if draft and s.check %}<div class="warn-text">À vérifier : {{ s.check }}</div>{% endif %}
+        {% if draft and s.role not in holders %}
+        <form method="post" action="/rh/templates/{{ tpl.id }}/role-holders" class="inline add-holder">
+          <input type="hidden" name="role" value="{{ s.role }}">
+          <input type="text" name="name" required maxlength="200" placeholder="Nom" aria-label="Nom de la personne pour {{ s.role }}">
+          <input type="email" name="email" required maxlength="254" placeholder="E-mail" aria-label="E-mail de la personne pour {{ s.role }}">
+          <button type="submit" class="secondary small">Ajouter au référentiel</button>
+        </form>
+        {% endif %}
+      </div>
+      {% if draft %}
+      <div class="row-actions">
+        {% if not loop.first %}
+        <form method="post" action="{{ edit_url }}"><input type="hidden" name="action" value="move_signer"><input type="hidden" name="index" value="{{ loop.index0 }}"><input type="hidden" name="direction" value="up"><button type="submit" class="secondary small" title="Monter" aria-label="Monter {{ s.role }}">↑</button></form>
+        {% endif %}
+        {% if not loop.last %}
+        <form method="post" action="{{ edit_url }}"><input type="hidden" name="action" value="move_signer"><input type="hidden" name="index" value="{{ loop.index0 }}"><input type="hidden" name="direction" value="down"><button type="submit" class="secondary small" title="Descendre" aria-label="Descendre {{ s.role }}">↓</button></form>
+        {% endif %}
+        <form method="post" action="{{ edit_url }}">
+          <input type="hidden" name="action" value="remove_signer">
+          <input type="hidden" name="index" value="{{ loop.index0 }}">
+          <button type="submit" class="danger small">Retirer</button>
+        </form>
+      </div>
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ol>
+  {% else %}<p class="muted">Aucun signataire : le dossier est terminé dès que le formulaire est validé.</p>{% endif %}
+  {% if draft and available_roles %}
+  <form method="post" action="{{ edit_url }}" class="inline add-signer">
+    <input type="hidden" name="action" value="add_signer">
+    <select name="role" aria-label="Rôle à ajouter">
+      {% for r in available_roles %}<option value="{{ r }}">{{ r }} ({{ holders[r] }})</option>{% endfor %}
+    </select>
+    <button type="submit" class="secondary small">Ajouter ce signataire</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if draft %}
+<form method="post" action="/rh/templates/{{ tpl.id }}/publish" class="publish">
+  <button type="submit" class="big"{% if checks or not d.validator %} disabled{% endif %}>Publier {{ "la version " ~ tpl.version if published else "le modèle" }}</button>
+  {% if checks %}<span class="warn-text">{{ checks|length }} point(s) à vérifier avant de pouvoir publier.</span>
+  {% elif not d.validator %}<span class="warn-text">Choisissez le validateur avant de pouvoir publier.</span>
+  {% elif published %}<span class="muted">La version {{ published.version }} sera archivée ; ses dossiers la gardent.</span>
+  {% else %}<span class="muted">Le formulaire sera proposé aux salariés. Pour le modifier ensuite, vous créerez une nouvelle version.</span>{% endif %}
+</form>
+{% elif tpl.status == "published" %}
+<div class="alert success publish-box">
+  <p>Version en service. Lien salarié : <a href="/forms/{{ tpl.id }}">/forms/{{ tpl.id }}</a> · {{ used }} dossier(s) soumis.</p>
+  {% if next_draft %}<p>Une nouvelle version est en cours : <a class="button secondary" href="/rh/templates/{{ next_draft.id }}">Ouvrir la version {{ next_draft.version }}</a></p>
+  {% else %}
+  <form method="post" action="/rh/templates/{{ tpl.id }}/new-version">
+    <button type="submit" class="secondary">Modifier : créer la version {{ tpl.version + 1 }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+<h2>Aperçu salarié <span class="badge">Aperçu</span></h2>
+<p class="muted">Le formulaire tel que le salarié le verra. Les conditions d'affichage sont actives, l'envoi est désactivé.</p>
+<form class="dyn-form" data-dynamic data-preview>
+  <div class="field">
+    <label class="label" for="requester_name">Votre nom (demandeur) <span class="req">*</span></label>
+    <input type="text" id="requester_name" name="requester_name">
+  </div>
+  <div class="field">
+    <label class="label" for="requester_email">Votre e-mail <span class="req">*</span></label>
+    <input type="email" id="requester_email" name="requester_email">
+  </div>
+  {{ render_fields(d) }}
+  <div class="actions"><button type="submit" disabled>Envoyer pour validation</button></div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="/static/form.js"></script>{% endblock %}

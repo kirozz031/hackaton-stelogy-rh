@@ -1,0 +1,98 @@
+{
+  "source_filename": "Rh1__Formulaire_interne_-_demande_de_recrutement_STELOGY.docx",
+  "forms": [
+    {
+      "title": "Formulaire interne de demande de recrutement",
+      "fields": [
+        { "key": "date_demande", "label": "Date de la demande", "type": "date", "required": true },
+        { "key": "intitule_poste", "label": "Intitulé du poste", "type": "short_text", "required": true },
+        { "key": "service", "label": "Service", "type": "short_text", "required": true },
+        { "key": "manager", "label": "Manager", "type": "short_text", "required": true },
+        { "key": "localisation_poste", "label": "Localisation du poste", "type": "short_text", "required": true },
+        { "key": "creation_poste", "label": "Création de poste", "type": "yes_no", "required": true },
+        { "key": "remplacement", "label": "Remplacement", "type": "yes_no", "required": true },
+        {
+          "key": "remplace_nom",
+          "label": "Nom de la personne remplacée",
+          "type": "short_text",
+          "required": true,
+          "visible_if": { "field": "remplacement", "op": "eq", "value": true }
+        },
+        {
+          "key": "remplace_salaire_annuel",
+          "label": "Salaire annuel de la personne remplacée",
+          "type": "amount",
+          "required": true,
+          "visible_if": { "field": "remplacement", "op": "eq", "value": true }
+        },
+        {
+          "key": "nature_contrat",
+          "label": "Nature du contrat",
+          "type": "single_choice",
+          "required": true,
+          "options": {
+            "choices": [
+              { "value": "cdi", "label": "CDI" },
+              { "value": "cdd", "label": "CDD" },
+              { "value": "interim", "label": "Intérim" },
+              { "value": "alternance", "label": "Alternance" },
+              { "value": "stage", "label": "Stage" }
+            ]
+          }
+        },
+        {
+          "key": "duree_contrat",
+          "label": "Durée du contrat",
+          "type": "short_text",
+          "required": true,
+          "visible_if": { "field": "nature_contrat", "op": "in", "value": ["cdd", "interim"] }
+        },
+        { "key": "date_integration", "label": "Date d’intégration", "type": "date", "required": true },
+        {
+          "key": "statut",
+          "label": "Statut",
+          "type": "single_choice",
+          "required": true,
+          "options": {
+            "choices": [
+              { "value": "cadre", "label": "Cadre" },
+              { "value": "non_cadre", "label": "Non-cadre" }
+            ]
+          }
+        },
+        { "key": "detail_missions", "label": "Détail des missions", "type": "long_text", "required": true },
+        { "key": "niveau_etudes", "label": "Niveau d’études / Diplômes", "type": "short_text", "required": true, "group": "Profil du candidat" },
+        {
+          "key": "annees_experience",
+          "label": "Années d’expérience",
+          "type": "number",
+          "required": true,
+          "group": "Profil du candidat",
+          "check": "Peut aussi s’écrire en fourchette (ex. 3-5 ans) : passer en texte si besoin."
+        },
+        { "key": "savoir_faire", "label": "Savoir-faire spécifique", "type": "long_text", "required": false, "group": "Profil du candidat" },
+        { "key": "outils_logiciels", "label": "Outils bureautiques / Logiciels", "type": "long_text", "required": false, "group": "Profil du candidat" },
+        { "key": "savoir_etre", "label": "Savoir être", "type": "long_text", "required": false, "group": "Profil du candidat" },
+        { "key": "salaire_fixe", "label": "Salaire fixe", "type": "amount", "required": true },
+        {
+          "key": "salaire_variable",
+          "label": "Salaire variable",
+          "type": "amount",
+          "required": false,
+          "check": "Le Word ne dit pas si ce champ est obligatoire."
+        },
+        { "key": "nom_demandeur", "label": "Nom du demandeur", "type": "short_text", "required": true }
+      ],
+      "signers": [
+        { "role": "Directeur", "check": "Aucun nom dans le Word et rôle absent du référentiel : à ajouter ou à retirer." },
+        { "role": "DRH" },
+        { "role": "DAF" }
+      ],
+      "ignored": [
+        { "text": "Signature du demandeur :", "reason": "Remplacée par la soumission du formulaire." },
+        { "text": "Prévu au budget : ☐", "reason": "Case remplie par le DAF à sa signature : pas gérée dans cette version." },
+        { "text": "Document à renvoyer à l’adresse : rh@stelogy.com", "reason": "Consigne du circuit papier." }
+      ]
+    }
+  ]
+}
