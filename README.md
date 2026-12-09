@@ -19,7 +19,7 @@ Python · FastAPI · PostgreSQL · Jinja2 · LLM (Scaleway Generative APIs) · x
 
 ## Ma contribution
 
-- **Site web** : développé la génération du formulaire web à partir du JSON produit par le LLM
+- **Site web** : développer la génération du formulaire web à partir du JSON produit par le LLM
   (champs affichés ou masqués selon les réponses, tableaux à remplir, vérification des saisies)
 - **Parcours de signature** : mis en place l'envoi par e-mail d'un lien personnel à chaque signataire
   de la direction, avec validation puis signatures dans l'ordre
